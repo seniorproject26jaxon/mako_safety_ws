@@ -1,0 +1,5 @@
+std_msgs/Header header
+bool heartbeat_active
+bool esp32_connected
+bool relay_tripped
+float32 response_latency_ms
