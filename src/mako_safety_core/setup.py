@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
 		'risk_evaluator_node = mako_safety_core.risk_evaluator_node:main',
+                'geometric_safety_monitor_node = mako_safety_core.geometric_safety_monitor_node:main',
         ],
     },
 )
