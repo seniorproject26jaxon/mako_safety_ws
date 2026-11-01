@@ -8,7 +8,8 @@ import launch_testing
 import pytest
 
 import rclpy
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PoseStamped, TransformStamped
+from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 from mako_safety_msgs.msg import RiskScore
 
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
@@ -43,6 +44,7 @@ class TestGeometricSafetyMonitor(unittest.TestCase):
 
     def setUp(self):
         self.node = rclpy.create_node('geometric_safety_test_client')
+        self.tf_broadcaster = StaticTransformBroadcaster(self.node)
 
         self.pose_publisher = self.node.create_publisher(
             PoseStamped,
@@ -74,6 +76,61 @@ class TestGeometricSafetyMonitor(unittest.TestCase):
 
     def tearDown(self):
         self.node.destroy_node()
+
+    def test_pose_transformed_from_camera_frame(self):
+        transform = TransformStamped()
+
+        transform.header.stamp = self.node.get_clock().now().to_msg()
+        transform.header.frame_id = 'mako_base'
+        transform.child_frame_id = 'test_camera_frame'
+
+        transform.transform.translation.x = 0.1
+        transform.transform.translation.y = 0.0
+        transform.transform.translation.z = 0.0
+
+        # Identity rotation: no change in orientation.
+        transform.transform.rotation.w = 1.0
+        self.tf_broadcaster.sendTransform(transform)
+        pose = PoseStamped()
+        pose.header.frame_id = 'test_camera_frame'
+        pose.header.stamp = self.node.get_clock().now().to_msg()
+
+        pose.pose.position.x = 0.4
+        pose.pose.position.y = 0.2
+        pose.pose.position.z = 0.0
+        pose.pose.orientation.w = 1.0
+        published_timestamps = set()
+        deadline = time.monotonic() + 5.0
+        matching_result = None
+
+        while time.monotonic() < deadline and matching_result is None:
+            # Refresh the timestamp so the monitor considers the pose current.
+            pose.header.stamp = self.node.get_clock().now().to_msg()
+            published_timestamps.add(
+                (pose.header.stamp.sec, pose.header.stamp.nanosec)
+            )
+
+            self.pose_publisher.publish(pose)
+            rclpy.spin_once(self.node, timeout_sec=0.1)
+            for score in self.received_risk_scores:
+                timestamp = (
+                    score.header.stamp.sec,
+                    score.header.stamp.nanosec
+                )
+
+                if timestamp in published_timestamps:
+                    matching_result = score
+                    break
+        self.assertIsNotNone(
+            matching_result,
+            'No RiskScore matched a pose published by this test.'
+        )
+
+        result = matching_result
+
+        self.assertEqual(result.header.frame_id, 'mako_base')
+        self.assertEqual(result.safety_state, 'NOMINAL')
+        self.assertAlmostEqual(result.deviation_mm, 0.0, places=3)
 
     def test_valid_pose_produces_nominal_risk(self):
         pose = PoseStamped()
