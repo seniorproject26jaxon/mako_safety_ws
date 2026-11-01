@@ -54,3 +54,13 @@ def calculate_path_deviation(observed_point, planned_path):
             closest_path_point = candidate_point
 
     return closest_path_point, minimum_deviation
+
+def classify_safety_state(deviation_mm, warning_threshold_mm, halt_threshold_mm):
+    """Classify geometric deviation using provisional safety thresholds."""
+
+    if deviation_mm >= halt_threshold_mm:
+        return 'HALT'
+    elif deviation_mm >= warning_threshold_mm:
+        return 'WARNING'
+    else:
+        return 'NOMINAL'
