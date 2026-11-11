@@ -24,7 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-		'risk_evaluator_node = mako_safety_core.risk_evaluator_node:main',
+		'mako_safety_core = mako_safety_core.mako_safety_core:main',
         ],
     },
 )

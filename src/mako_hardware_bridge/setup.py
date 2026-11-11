@@ -9,10 +9,13 @@ setup(
     version='0.0.0',
     packages=find_packages(exclude=['test']),
     data_files=[
-        ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
+        (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
         (os.path.join('share', package_name, 'urdf'), glob('urdf/*.urdf')),
+        (os.path.join('share', package_name, 'meshes'), glob('meshes/*.ply')),
+        (os.path.join('share', package_name, 'config'), glob('config/*.json')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -25,7 +28,9 @@ setup(
         'console_scripts': [
             'mako_viz_node = mako_hardware_bridge.mako_viz_node:main',
             'esp32_watchdog_node = mako_hardware_bridge.esp32_watchdog_node:main',
-	    'mako_drift_node = mako_hardware_bridge.mako_drift_node:main',
+            'mako_drift_node = mako_hardware_bridge.mako_drift_node:main',
+            'femur_tf_publisher = mako_hardware_bridge.femur_tf_publisher:main',
+            'femur_interactive_node = mako_hardware_bridge.femur_interactive_node:main',
         ],
     },
 )
