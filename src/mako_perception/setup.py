@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
 		'mock_pose_publisher = mako_perception.mock_pose_publisher:main',
+                'simulated_pointer_pose_node = mako_perception.simulated_pointer_pose_node:main',
         ],
     },
 )

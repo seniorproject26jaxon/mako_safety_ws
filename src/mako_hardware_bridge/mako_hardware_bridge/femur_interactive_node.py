@@ -136,9 +136,9 @@ class FemurInteractiveNode(Node):
         pointer_shaft.id = 201
         pointer_shaft.type = Marker.CYLINDER
         pointer_shaft.action = Marker.ADD
-        pointer_shaft.pose.position.x = 0.1
+        pointer_shaft.pose.position.x = 0.0
         pointer_shaft.pose.position.y = 0.0
-        pointer_shaft.pose.position.z = 0.05
+        pointer_shaft.pose.position.z = 0.0
         pointer_shaft.pose.orientation.w = 1.0
         pointer_shaft.scale.x = 0.006
         pointer_shaft.scale.y = 0.006
@@ -155,9 +155,9 @@ class FemurInteractiveNode(Node):
         pointer_tip.id = 202
         pointer_tip.type = Marker.SPHERE
         pointer_tip.action = Marker.ADD
-        pointer_tip.pose.position.x = 0.1
+        pointer_tip.pose.position.x = 0.0
         pointer_tip.pose.position.y = 0.0
-        pointer_tip.pose.position.z = 0.140
+        pointer_tip.pose.position.z = 0.090
         pointer_tip.pose.orientation.w = 1.0
         pointer_tip.scale.x = 0.004
         pointer_tip.scale.y = 0.004

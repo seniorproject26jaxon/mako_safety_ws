@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
 		'mako_safety_core = mako_safety_core.mako_safety_core:main',
+                'geometric_safety_monitor_node = mako_safety_core.geometric_safety_monitor_node:main',
         ],
     },
 )
