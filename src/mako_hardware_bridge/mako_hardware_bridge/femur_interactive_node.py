@@ -21,6 +21,19 @@ class FemurInteractiveNode(Node):
         self.mesh_path = f"file://{os.path.join(package_share_dir, 'meshes', 'femur.ply')}"
 
         self.bone_x, self.bone_y, self.bone_z = 0.0, 0.0, 0.0
+        self.bone_qx = 0.0
+        self.bone_qy = 0.0
+        self.bone_qz = 0.0
+        self.bone_qw = 1.0
+        # Simulated surgical pointer pose
+        self.pointer_x = 0.1
+        self.pointer_y = 0.0
+        self.pointer_z = 0.05
+
+        self.pointer_qx = 0.0
+        self.pointer_qy = 0.0
+        self.pointer_qz = 0.0
+        self.pointer_qw = 1.0
         
         self.create_markers()
         self.get_logger().info("Femur interactive node with surgical pointer initialized successfully!")
@@ -33,8 +46,48 @@ class FemurInteractiveNode(Node):
         t.transform.translation.x = self.bone_x
         t.transform.translation.y = self.bone_y
         t.transform.translation.z = self.bone_z
-        t.transform.rotation.w = 1.0
+        t.transform.rotation.x = self.bone_qx
+        t.transform.rotation.y = self.bone_qy
+        t.transform.rotation.z = self.bone_qz
+        t.transform.rotation.w = self.bone_qw
         self.tf_broadcaster.sendTransform(t)
+        pointer_tf = TransformStamped()
+        pointer_tf.header.stamp = self.get_clock().now().to_msg()
+        pointer_tf.header.frame_id = 'camera_frame'
+        pointer_tf.child_frame_id = 'surgical_pointer_frame'
+
+        pointer_tf.transform.translation.x = self.pointer_x
+        pointer_tf.transform.translation.y = self.pointer_y
+        pointer_tf.transform.translation.z = self.pointer_z
+
+        pointer_tf.transform.rotation.x = self.pointer_qx
+        pointer_tf.transform.rotation.y = self.pointer_qy
+        pointer_tf.transform.rotation.z = self.pointer_qz
+        pointer_tf.transform.rotation.w = self.pointer_qw
+
+        self.tf_broadcaster.sendTransform(pointer_tf)
+
+    def add_6dof_controls(self, interactive_marker):
+        axes = {
+            "x": (1.0, 1.0, 0.0, 0.0),
+            "y": (1.0, 0.0, 0.0, 1.0),
+            "z": (1.0, 0.0, 1.0, 0.0),
+        }
+
+        for axis, (w, x, y, z) in axes.items():
+            for mode_name, mode in (
+                ("rotate", InteractiveMarkerControl.ROTATE_AXIS),
+                ("move", InteractiveMarkerControl.MOVE_AXIS),
+            ):
+                control = InteractiveMarkerControl()
+                control.name = f"{mode_name}_{axis}"
+                control.orientation.w = w
+                control.orientation.x = x
+                control.orientation.y = y
+                control.orientation.z = z
+                control.orientation_mode = InteractiveMarkerControl.FIXED
+                control.interaction_mode = mode
+                interactive_marker.controls.append(control)
 
     def create_markers(self):
         # --- Marker 1: Draggable Femur Bone ---
@@ -49,6 +102,7 @@ class FemurInteractiveNode(Node):
 
         bone_control = InteractiveMarkerControl()
         bone_control.always_visible = True
+        bone_control.interaction_mode = InteractiveMarkerControl.NONE
 
         mesh_visual = Marker()
         mesh_visual.type = Marker.MESH_RESOURCE
@@ -56,6 +110,12 @@ class FemurInteractiveNode(Node):
         mesh_visual.scale.x = 0.001
         mesh_visual.scale.y = 0.001
         mesh_visual.scale.z = 0.001
+        # Center the femur mesh around the interactive marker's origin.
+        # Offsets account for the 0.001 mesh scale.
+        mesh_visual.pose.position.x = -0.126384
+        mesh_visual.pose.position.y = -0.001892
+        mesh_visual.pose.position.z = 0.135419
+        mesh_visual.pose.orientation.w = 1.0
         mesh_visual.color.r = 0.0
         mesh_visual.color.g = 0.8
         mesh_visual.color.b = 0.2
@@ -64,15 +124,7 @@ class FemurInteractiveNode(Node):
         bone_control.markers.append(mesh_visual)
         bone_marker.controls.append(bone_control)
 
-        # Add 6-DoF Move controls
-        move_control = InteractiveMarkerControl()
-        move_control.orientation.w = 1.0
-        move_control.orientation.x = 1.0
-        move_control.orientation.y = 0.0
-        move_control.orientation.z = 0.0
-        move_control.name = "move_3d"
-        move_control.interaction_mode = InteractiveMarkerControl.MOVE_ROTATE_3D
-        bone_marker.controls.append(move_control)
+        self.add_6dof_controls(bone_marker)
 
         self.server.insert(bone_marker, feedback_callback=self.bone_feedback)
         
@@ -126,20 +178,17 @@ class FemurInteractiveNode(Node):
 
         p_control = InteractiveMarkerControl()
         p_control.always_visible = True
+        p_control.interaction_mode = InteractiveMarkerControl.NONE
         p_control.markers.append(pointer_shaft)
         p_control.markers.append(pointer_tip)
         pointer_int_marker.controls.append(p_control)
 
-        pointer_move_control = InteractiveMarkerControl()
-        pointer_move_control.orientation.w = 1.0
-        pointer_move_control.orientation.x = 1.0
-        pointer_move_control.orientation.y = 0.0
-        pointer_move_control.orientation.z = 0.0
-        pointer_move_control.name = "move_pointer_3d"
-        pointer_move_control.interaction_mode = InteractiveMarkerControl.MOVE_ROTATE_3D
-        pointer_int_marker.controls.append(pointer_move_control)
+        self.add_6dof_controls(pointer_int_marker)
 
-        self.server.insert(pointer_int_marker)
+        self.server.insert(
+            pointer_int_marker,
+            feedback_callback=self.pointer_feedback
+        )
         self.server.applyChanges()
 
     def bone_feedback(self, feedback):
@@ -147,6 +196,21 @@ class FemurInteractiveNode(Node):
             self.bone_x = feedback.pose.position.x
             self.bone_y = feedback.pose.position.y
             self.bone_z = feedback.pose.position.z
+            self.bone_qx = feedback.pose.orientation.x
+            self.bone_qy = feedback.pose.orientation.y
+            self.bone_qz = feedback.pose.orientation.z
+            self.bone_qw = feedback.pose.orientation.w
+
+    def pointer_feedback(self, feedback):
+        if feedback.event_type == feedback.POSE_UPDATE:
+            self.pointer_x = feedback.pose.position.x
+            self.pointer_y = feedback.pose.position.y
+            self.pointer_z = feedback.pose.position.z
+
+            self.pointer_qx = feedback.pose.orientation.x
+            self.pointer_qy = feedback.pose.orientation.y
+            self.pointer_qz = feedback.pose.orientation.z
+            self.pointer_qw = feedback.pose.orientation.w
 
 def main(args=None):
     rclpy.init(args=args)
