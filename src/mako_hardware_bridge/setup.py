@@ -32,6 +32,7 @@ setup(
             'femur_tf_publisher = mako_hardware_bridge.femur_tf_publisher:main',
             'femur_interactive_node = mako_hardware_bridge.femur_interactive_node:main',
             'fp8000_replay_node = mako_hardware_bridge.fp8000_replay_node:main',
+            'fp8000_live_node = mako_hardware_bridge.fp8000_live_node:main',
         ],
     },
 )

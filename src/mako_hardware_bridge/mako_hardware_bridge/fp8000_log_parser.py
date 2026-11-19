@@ -31,7 +31,7 @@ def parse_pose_line(line):
     except ValueError:
         return None
 
-    if tool_id not in (PROBE_ID, FEMUR_ID) or quality != 1.0:
+    if tool_id not in (PROBE_ID, FEMUR_ID) or quality < 0.9:
         return None
 
     return {
