@@ -26,6 +26,9 @@ setup(
         'console_scripts': [
 		'mako_safety_core = mako_safety_core.mako_safety_core:main',
                 'geometric_safety_monitor_node = mako_safety_core.geometric_safety_monitor_node:main',
+                'deterministic_constraint_evaluator_node = mako_safety_core.deterministic_constraint_evaluator_node:main',
+                'fp8000_proximity_warning_node = mako_safety_core.fp8000_proximity_warning_node:main',
+                'fp8000_proximity_state_marker_node = mako_safety_core.fp8000_proximity_state_marker_node:main',
         ],
     },
 )
