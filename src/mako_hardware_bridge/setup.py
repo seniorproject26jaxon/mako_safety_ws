@@ -36,6 +36,8 @@ setup(
             'fp8000_live_femur_node = mako_hardware_bridge.fp8000_live_femur_node:main',
             'fp8000_registration_test_node = mako_hardware_bridge.fp8000_registration_test_node:main',
             'fp8000_surface_distance_node = mako_hardware_bridge.fp8000_surface_distance_node:main',
+            'fp8000_resection_plane_node = mako_hardware_bridge.fp8000_resection_plane_node:main',
+            'fp8000_corridor_evaluator_node = mako_hardware_bridge.fp8000_corridor_evaluator_node:main',
         ],
     },
 )

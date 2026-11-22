@@ -116,7 +116,6 @@ class RegistrationTestNode(Node):
         action = Marker.DELETE if delete else Marker.ADD
 
         candidates = [
-            (0, self.transform, (0.1, 0.3, 1.0)),
             (1, self.inverse_transform, (1.0, 0.5, 0.1)),
         ]
 
