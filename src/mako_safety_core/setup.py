@@ -17,14 +17,11 @@ setup(
     maintainer_email='seniorproject26@todo.todo',
     description='TODO: Package description',
     license='TODO: License declaration',
-    extras_require={
-        'test': [
-            'pytest',
-        ],
-    },
+    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-		'mako_safety_core = mako_safety_core.mako_safety_core:main',
+            'mako_safety_core = mako_safety_core.mako_safety_core:main',
+            'risk_evaluator_node = mako_safety_core.risk_evaluator_node:main',
         ],
     },
 )
