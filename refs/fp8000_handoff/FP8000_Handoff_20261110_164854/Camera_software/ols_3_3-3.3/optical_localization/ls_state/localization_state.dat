@@ -1,0 +1,41 @@
+
+[localization]
+    hardware_type=FLASHPOINT_8000_HARDWARE
+    min_tool_cycle_time_msec=0
+    new_tool_inquiry=Y
+    shutdown_performed=N
+    timestamp_sec=1794347302
+    tool_visibility_threshold=0.8
+
+[localization.tools]
+    count=2
+
+[localization.tools.0]
+    active=TOOL_ACTIVE
+    is_disconnected_by_application=N
+    is_wired_tracker=N
+    major_firmware_revision=0
+    major_protocol_revision=0
+    minor_firmware_revision=0
+    minor_protocol_revision=0
+    tool_type=TRACKER
+    update_period_ms=0
+
+[localization.tools.0.tool_id]
+    tool_type_id=FP8000_PASSIVE
+    unique_id=8110800
+
+[localization.tools.1]
+    active=TOOL_ACTIVE
+    is_disconnected_by_application=N
+    is_wired_tracker=N
+    major_firmware_revision=0
+    major_protocol_revision=0
+    minor_firmware_revision=0
+    minor_protocol_revision=0
+    tool_type=TRACKER
+    update_period_ms=0
+
+[localization.tools.1.tool_id]
+    tool_type_id=FP8000_PASSIVE
+    unique_id=8112210

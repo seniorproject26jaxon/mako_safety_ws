@@ -1,0 +1,87 @@
+;**********************************************************************
+;  Config file localization.def for the OLS
+;
+;  This config file contains the generic, camera independent settings.
+;**********************************************************************
+;
+;
+;
+[TOOL_CONTROL]
+
+;**********************************************************************
+; The time in minutes how long the tool backup file is valid after an OLS crash.
+;
+; When the localization is recovering from a crash within this defined time,
+; the following items will be restored:
+;   - The new tool inquiry state will be restored. When the application was in 
+;     a mode where new tool inquiry was switched off (e.g. during burring), 
+;     this state will be restored after recovery of the OLS and burring can be 
+;     seamlessly continued.
+;   - Wireless tools will be recovered by the OLS so that they continue to work 
+;     without the need of manual intervention i.e. they do not need to be 
+;     re-connected by power-cycling. This even works when the wireless tool
+;     does not communicate with the OLS, so that e.g. when a pointer was put
+;     aside out of the reach of the camera, it can seamlessly be used without the
+;     need to be power-cycled.
+;     There is a difference between FP6000 and FP7000. A FP6000 camera has no 
+;     knowledge about connected tools, and tool are recovered in any case.
+;     FP7000 devices have an internal list of connected tools, and only wireless
+;     tools in this list can be recovered. That means that recovering of wireless
+;     tools is only possible when the FP7000 camera was not rebooted during the
+;     crash of the OLS, else the tools have to be power-cycled.
+;
+; When the localization starts up after the defined time, no restore is made,
+; neither for the new tool inquiry state nor for the tools. A value of 0 means 
+; that restoring is switched off completely.
+;
+; factory setting: 30 minutes
+;
+TOOL_BACKUP_VALID_TIME_MIN=30
+
+
+
+[IPC]
+
+;**********************************************************************
+; Sets the communication unit to be used to communicate with the RTDF.
+; Range:    either MQUEUE or SOCKET or SFB
+; ATTENTION:Do not use the SFB communication unit (RTDF communication on
+;           base of the SFB protocol) with SFB below version 6.0. Only
+;           since version 6.0 the SFB is able to handle multiple SFB
+;           connections in the same process. Versions below cannot talk
+;           to the flashpoint camera and the RTDF via SFB in parallel.
+;           Practically this means: Do not usd SFB under Windows XP.
+; NOTE:     DO NOT FORGET to set the RTDF connection for the log center
+;           in optical_localization_log4cpp.conf. 
+; default:  MQUEUE
+RTDF_COMMUNIT=MQUEUE
+
+
+;**********************************************************************
+; Sets the IP address of the computer where the RTDF is hosted in case
+; the SOCKET communit is used. Ignored when MQUEUE communit is used.
+; Range:    A valid ip address.
+; default:  127.0.0.1
+RTDF_IP_ADDRESS=127.0.0.1
+
+
+;**********************************************************************
+; Sets the port number of the socket communication unit in the RTDF.
+; Range:    0-32767
+; default:  7778
+RTDF_PORT=7778
+
+
+;**********************************************************************
+; Sets the name of the SFB application to comunicate to the RTDF via SFB.
+; Leaving this setting empty means to use the default name
+; default:  <empty>
+SFB_APP_NAME=
+
+
+;**********************************************************************
+; Sets the name of the message queue to comunicate to the RTDF via queue.
+; Leaving this setting empty means to use the default name
+; default:  <empty>
+MSG_QUEUE_NAME=RTDFCommUnitQueue
+

@@ -1,0 +1,412 @@
+;**********************************************************************
+;  Tool Customizations Table    created 26.02.2007
+;
+;  Created by Aidan Helly
+;**********************************************************************
+
+
+
+;**********************************************************************
+; Organisation like this
+; [6007016000000]                           section is the model number
+;
+; RMS_UPPER = xx(double)                    upper rms limit (optional)
+;                                           type: double
+;
+; RMS_LOWER = xx(double)                    lower rms limit (optional)
+;                                           type: double
+;
+;
+; Simple fiducial position check for all trackers that do not use the Rigid Body Geometry Checker
+;
+; SIMPLE_FIDUCIAL_DEV_LIMIT_MM = xx         Limit(in mm) which a fiducial is allowed to deviate 
+;                                           from its calibrated position before the fiducial is
+;                                           is invalidated and not used for pose calculation.
+;                                           Optional. Leave out or set to 0 for default values
+;                                           (0.5 mm for leds and 0.707 mm for passive markers).
+;                                           type: double
+;
+;
+; Rigid Body Geometry Checker parameters, for lightweight trackers and mask trackers
+;
+; LED_DEV_LIMIT = xx                        limit(in mm) which an LED is allowed
+;                                           to deviate from its calibrated position before
+;                                           tool is marked 'not visible'
+;                                           type: double
+;
+; LED_DEV_FILTER_SIZE = xx                  the size of the moving average filter
+;                                           to be used to filter out noise in the
+;                                           LED deviation measurements
+;                                           type : unsigned short
+;
+; LED_DEV_SPEED_LIMT = xx                   the maximum LED velocity (mm/s) allowed
+;                                           for performing the LED deviation check
+;                                           type : double
+;
+; LED_DEV_LOWER_SPEED_LIMT = xx             the LED velocity (mm/s) at which the LED_DEV_LIMIT 
+;                                           starts being adjusted to greater values.
+;                                           When LED_DEV_SPEED_LIMIT is reached, LED_DEV_LIMIT
+;                                           approaches infinity.
+;                                           type : double
+;
+; LED_DEV_MAX_KICKOUT = xx                  The geometry checker is limited to not kick out more than
+;                                           this number of LEDs i.e. 0 means the check is switched off
+;                                           type : int [0 ... total #leds-min. number leds]
+;
+; LED_DEV_MAX_KICKOUT_PERCENT = xx          Max. number of LEDs allowed to kick out based on the number of LEDs seen.
+;                                           This parameter limits further the number of LEDs than can be kicked out when
+;                                           few LEDs are seen. 
+;                                           type : int [ 0..100 ]
+;
+; LED_DEV_MULTIKICKOUT_PERCENT =xx          Relative deviation w.r.t. the LED with max. deviation above LEDs are kicked out w/o
+;                                           doing further checks, namely LED distribution is not checked again. Shall be off (> 100%) for LWT.
+;                                           type : int
+;
+; DOME_RADIUS = xx                          Radius [mm] of the LED domes including a margin
+;                                           for a line of sight test of all LEDs if they
+;                                           lie behind another dome
+;                                           type : double
+;
+;
+; INERTIAL_INTEGRATION_TIME_SEC = xx        The gyro and accelerometer data from the wired trackers are
+;                                           smoothed by use of a parabola fit before they are used. This
+;                                           parameter defines the integration time for the parabola fit.
+;                                           A value of 0.0 or below means do not smooth inertial data.
+;                                           Range: 0.0 - 0.2, default is 0.01 seconds
+;                                           type : double
+;
+; VELOCITY_CALC_INTEGRATION_TIME_SEC = xx   The velocity is calculated from the tool poses
+;                                           by calculating a parabola fit for a number of posed.
+;                                           The velocity (1. derivation) is calculated then from
+;                                           this parabola. This parameter is the time range (in second) 
+;                                           for which the integration is done. A larger time makes the
+;                                           velocity smoother, but hides fast movements.
+;                                           This parameter is used both for linear and rotational velocity.
+;                                           Note: The rotational velocity is normally taken from the gyros when
+;                                           a gyro enabled pose calculation algorithm is used.
+;                                           Range: 0.001 - 0.5, default is 0.03 seconds
+;                                           type : double
+;
+; ALWAYS_USE_POSE_BASED_VELOCITY = y/n      Normally when using a gyro enabled pose calculation algorithm,
+;                                           the gyro values itself is used as rotational velocity. When
+;                                           setting this value to yes, the rotational velocity is always
+;                                           calculated from the tool poses for this tool, independent of
+;                                           the pose algorithm.
+;                                           Note: The linear velocity is always calculated from the poses.
+;                                           Range: yes / no, default is no
+;                                           type : bool
+;
+; TCP=xx,yy,zz (double)                     The tool center point to be added to the origin of the tools coordinate
+;                                           system. The TCP is used to calculate the error factor valid for a certain
+;                                           led combination at this special point.
+;                                           Note: When a TCP is stored in the tool memory itself, that one is used instead of this one here.
+;
+; TCP_ERROR_LIMIT = xx (double)             The threshold for the TCP error factor check. When this value is set (> 0.0)
+;                                           the check is executed. Whenever the TCP error factor for a given combination
+;                                           of visible leds exceeds this threshold, the pose based on this led combination
+;                                           is invalidated. Note: This threshold is defined by examining the TCP factor for
+;                                           required and not required led combinations, e.g. in the optloc_testframe.
+;                                           Note: When a TCP is stored in the tool memory itself, that one is used instead of this one here.
+;
+; DERIVE_POSITIONS_OF_UNSEEN_LEDS=Y/N       Shall interpolation use LED positions derived from last known tracker pose?
+;                                           When true, the calibrated LED positions are taken for LEDs which were not seen 
+;                                           by the navigation camera for interpolation.
+;                                           Default: Yes
+;
+; SINGLE_FIRING_SLOT_REQUIRED=Y/N           Shall the tool be fired in its own slot in the tool fire schedule of the camera?
+;                                           Reasons for this can be to reduce reflections due to illumination. Firing in an own slot without passive 
+;                                           fiducials deactivates illumination.
+;                                           Default: No
+;
+; SINGLE_FIRING_SLOT_ILLUMINATION=Y/N       Shall camera illumination be activated when the tool is fired in its own slot in the tool fire schedule of the camera?
+;                                           Default: No
+;
+; TOOL_CAPABILITIES_BITMASK=xx              Encode the capabilities of a tool to handle it appropriately in consumer applications. This is a bitmask, for the inividual
+;                                           bits' values look at ToolCapabilities_TP
+;  
+;                                           If a bitmask is set here, it overwrites all settings made by the tool
+;                                           Therefor if a bitmask is set it has to encode all capabilities of the tool, not only the ones differing from the tool standard settings
+;
+;                                           Default: 0 (= capabilities unknown)
+;                                           Type: unsigned int (max length 32 bit)
+;
+; MAX_FIDUCIAL_ANGLE_DEG=xx (unsigned int)  Maximum fiducial angle until a tool pose is marked as invalid.
+;
+;                                           Default: 0  (not applicable)
+;                                           Type: unsigned int (max length 32 bit)
+;
+; DO_LEDS_IN_PLANE_CHECK=y/N                Check for universal like trackers that the not all LEDs are in the same plane
+;                                           Default: No
+;
+; [6007016000000.GEOMETRY_ASSIGNMENT_GROUP] This counts for smart active tools only:
+;                                           Define sub-groups of fiducials for the geometry based assignment of a smart active tool model.
+;                                           For a tracker with many fiducials, all combinations with at least 3 fiducials can be used
+;                                           for the geometry based assignment. That means a lot of combinations, each of them has to
+;                                           follow the rules for non-symmetry and uniqueness. This complicates the design of trackers
+;                                           with many fiducials or finally can make it impossible. 
+;
+;                                           It is possible to restrict the combinations of fiducials to use for the geometry based assignment
+;                                           by defining geometry assignment groups. A group is a section named [TOOL.GEOMETRY_ASSIGNMENT_GROUP.n]
+;                                           with n counting from 0 to 9. It has a count variable that defines the number of entries and contains 
+;                                           0-based indices from list of led positions programmed into the tool memory. 
+;                                           - One group must have at least 3 entries, but can be more. 
+;                                           - The entries of the groups may overlap. 
+;                                           - Only the fiducial combinations within a group must match the requirements for non-symmetry and uniqueness. 
+;                                           - All other combinations can be symmetric or can be equal to each other, BUT they may NOT BE EQUAL to any 
+;                                             triple of fiducials that are used for geometry based assignment, both in this tool and in all other tools!
+;                                           - Geometry assignment groups are optional.
+;
+;                                           For example if you think of a tracker with 12 fiducials arranged in 4 faces, 3 fiducials per face.
+;                                           All of them may be visible at the same time. Then you can define 4 groups with 3 fiducials 
+;                                           per face. The OLS will than only search for these 4 fiducial triples when assigning triangulated
+;                                           points to trackers.
+;                                           A geometry assignment group for model 6007016000000 would look like this:
+;                                           [6007016000000.GEOMETRY_ASSIGNMENT_GROUP]
+;                                           count=1
+;
+;                                           [6007016000000.GEOMETRY_ASSIGNMENT_GROUP.0]
+;                                               0=6
+;                                               1=7
+;                                               2=8
+;                                               count=3
+;
+; [6007016000000.FIDUCIAL_NORMALS]        This allows to set the normals for a tool. If normals are set, they have to be set for every fiducial of the tool.
+;                                         The normals coordinates have to be set in the order X,Y,Z. The order of the fiducials is the one defined in the tool.
+;                                         Normals have to have exactly 3 components (x, y, z) and must be normalizable (not all components 0.0)
+;                                         Example for setting the first normal of the tool to (1.0, 0.0, 0.0):
+;                                               [6007016000000.FIDUCIAL_NORMALS]
+;                                               count=# of normals to define
+;                                               0=1.00000000000000000,0.00000000000000000,0.00000000000000000
+;                                               ...
+
+
+;**********************************************************************
+; Settings for all trackers
+; =========================
+; If a setting is not overridden in a section below specific to a certain model number,
+; then the values defined here apply.
+;**********************************************************************
+
+[*]
+DERIVE_POSITIONS_OF_UNSEEN_LEDS=Y
+
+
+;**********************************************************************
+; Lightweight Tracker
+;
+[6000014000000]
+RMS_LOWER=0.2
+RMS_UPPER=1.0
+LED_DEV_LIMIT=0.3
+LED_DEV_LOWER_SPEED_LIMIT=70.0
+LED_DEV_UPPER_SPEED_LIMIT=200.0
+LED_DEV_MAX_KICKOUT=2            ; The led deviation check can invalidate at maximum 2 leds
+LED_DEV_MAX_KICKOUT_PERCENT=100  ; No percentage of leds to invalidate defined
+LED_DEV_MULTIKICKOUT_PERCENT=101 ; > 100 means: only kick one LED per iteration
+DOME_RADIUS=10.0
+; TCP_ERROR_LIMIT= tracker's programmed factory setting taken 
+
+; nGenius Femur Tracker
+;
+[6003034000000]
+RMS_LOWER=0.2
+RMS_UPPER=1.0
+LED_DEV_LIMIT=0.3
+LED_DEV_LOWER_SPEED_LIMIT=70.0
+LED_DEV_UPPER_SPEED_LIMIT=200.0
+LED_DEV_MAX_KICKOUT=2            ; The led deviation check can invalidate at maximum 2 leds
+LED_DEV_MAX_KICKOUT_PERCENT=100  ; No percentage of leds to invalidate defined
+LED_DEV_MULTIKICKOUT_PERCENT=101 ; > 100 means: only kick one LED per iteration
+DOME_RADIUS=10.0
+; TCP_ERROR_LIMIT= tracker's programmed factory setting taken 
+
+; nGenius Tibia Tracker
+;
+[6003024000000]
+RMS_LOWER=0.2
+RMS_UPPER=1.0
+LED_DEV_LIMIT=0.3
+LED_DEV_LOWER_SPEED_LIMIT=70.0
+LED_DEV_UPPER_SPEED_LIMIT=200.0
+LED_DEV_MAX_KICKOUT=2            ; The led deviation check can invalidate at maximum 2 leds
+LED_DEV_MAX_KICKOUT_PERCENT=100  ; No percentage of leds to invalidate defined
+LED_DEV_MULTIKICKOUT_PERCENT=101 ; > 100 means: only kick one LED per iteration
+DOME_RADIUS=10.0
+; TCP_ERROR_LIMIT= tracker's programmed factory setting taken 
+
+; MDS Tracker (Lightweight)
+;
+[6003020000000]
+RMS_LOWER=0.2
+RMS_UPPER=1.0
+LED_DEV_LIMIT=0.3
+LED_DEV_LOWER_SPEED_LIMIT=70.0
+LED_DEV_UPPER_SPEED_LIMIT=200.0
+LED_DEV_MAX_KICKOUT=2
+LED_DEV_MAX_KICKOUT_PERCENT=100  
+LED_DEV_MULTIKICKOUT_PERCENT=101 
+DOME_RADIUS=10.0
+; TCP_ERROR_LIMIT= tracker's programmed factory setting taken 
+
+
+;************************************************************************
+; The Cranial Face Mask
+;
+; Note: The simple fiducial deviation check is effectively switched of for the face mask
+;       by applying a very big threshold. This is done because initially a default geometry 
+;       with an intentionally very bad RMS is used, and the simple fiducial check would 
+;       invalidate all the fiducials.
+;
+[6000390000000]
+TCP_ERROR_LIMIT=-1              ; disable LED combination check
+RMS_LOWER=0.2                   ; Initial RMS limits for a only roughly matching default rigid body.
+RMS_UPPER=5.0
+SIMPLE_FIDUCIAL_DEV_LIMIT_MM=1000.0
+SINGLE_FIRING_SLOT_REQUIRED=Y
+SINGLE_FIRING_SLOT_ILLUMINATION=N
+
+
+;************************************************************************
+; Spine Mask Tracker 
+;
+[6002390000000] 
+RMS_LOWER=0.2                   ; RMS <= 0.2 is superb
+RMS_UPPER=2                     ; in fact application will reject tool postions with Q < 0.4
+; FLEX_TRACKING_TOLERANCE= 999	; max. allowed LED deviation from its expected position (OFF!) UNUSED in OLS but contained in CE
+; FLEX_SNAPSHOT_RETRY_PERIOD=12.0 ; retry 12s in case of movement (e.g. caused by respiration) UNUSED in OLS but contained in CE
+; Parameters for the Rigid Body Geometry checker
+LED_DEV_LIMIT=1.5               ; kick out LEDs that are more than 1mm off their expected position; 
+                                ; Loose value that is to be tightened by application after geometry calibration.
+LED_DEV_LOWER_SPEED_LIMIT=70.0  ; does not really matter since the spine mask is steady
+LED_DEV_UPPER_SPEED_LIMIT=200.0 ; s.a.
+LED_DEV_MAX_KICKOUT=24          ; don't reject more than that number of LEDs
+LED_DEV_MAX_KICKOUT_PERCENT=80  ; don't reject more than that percentage of LEDs based on # visible LEDs
+LED_DEV_MULTIKICKOUT_PERCENT=90 ; kick all LEDs having a deviation of at least 90% of the deviation of the worst one.
+DOME_RADIUS=0                   ; no line-of-sight check
+TCP_ERROR_LIMIT=0.8             ; max. allowed amplification of localization error caused by LED combination w.r.t. LED detection accuracy (a factor)
+TCP=0,0,-80                     ; point of interest in the middle of the rectangle 80mm below the LEDs.
+DERIVE_POSITIONS_OF_UNSEEN_LEDS=N
+SINGLE_FIRING_SLOT_REQUIRED=Y
+SINGLE_FIRING_SLOT_ILLUMINATION=N
+
+
+;**********************************************************************
+; Moebius Pointer
+;
+[2146-401-000]
+RMS_LOWER=0.2
+RMS_UPPER=2.0
+TCP_ERROR_LIMIT=2.8
+
+
+;**********************************************************************
+; Wired Patient Tracker (Port 1)
+;
+[2146-410-0001] 
+RMS_LOWER=0.2  
+RMS_UPPER=0.8
+
+;**********************************************************************
+; Wired Patient Tracker (Port 2)
+;
+[2146-410-0002]
+RMS_LOWER=0.2
+RMS_UPPER=0.8
+
+;**********************************************************************
+; Wired Patient Tracker (Port 3)
+;
+[2146-410-0003]
+RMS_LOWER=0.2
+RMS_UPPER=0.8
+
+
+;**********************************************************************
+; End Effector Tracker (Port 1)
+;
+[2146-420-0001] 
+RMS_LOWER=0.2  
+RMS_UPPER=0.8
+INERTIAL_INTEGRATION_TIME_SEC=0.01
+VELOCITY_CALC_INTEGRATION_TIME_SEC=0.06
+ALWAYS_USE_POSE_BASED_VELOCITY=yes
+TCP=0,0,0  ; The EE trackers coordinate origin is used as TCP which must be calibrated to the burr tip
+TCP_ERROR_LIMIT=1.9
+
+;**********************************************************************
+; End Effector Tracker (Port 2)
+;
+[2146-420-0002]
+RMS_LOWER=0.2
+RMS_UPPER=0.8
+INERTIAL_INTEGRATION_TIME_SEC=0.01
+VELOCITY_CALC_INTEGRATION_TIME_SEC=0.06
+ALWAYS_USE_POSE_BASED_VELOCITY=yes
+TCP=0,0,0  ; The EE trackers coordinate origin is used as TCP which must be calibrated to the burr tip
+TCP_ERROR_LIMIT=1.9
+
+;**********************************************************************
+; End Effector Tracker (Port 3)
+;
+[2146-420-0003]
+RMS_LOWER=0.2
+RMS_UPPER=0.8
+INERTIAL_INTEGRATION_TIME_SEC=0.01
+VELOCITY_CALC_INTEGRATION_TIME_SEC=0.06
+ALWAYS_USE_POSE_BASED_VELOCITY=yes
+TCP=0,0,0  ; The EE trackers coordinate origin is used as TCP which must be calibrated to the burr tip
+TCP_ERROR_LIMIT=1.9
+
+;************************************************************************
+; Veribar2
+;
+; Note: The geometry assignment group contains the 3 passive fiducials of 
+;       the veribar because these are the only ones with a unique geometry.
+;		The passive fiducials in conjunction with the leds are not very precice,
+;		therefor define a weak fiducial deviation limit.
+;
+[8000000001000]
+RMS_LOWER=0.2
+RMS_UPPER=2.0
+SIMPLE_FIDUCIAL_DEV_LIMIT_MM=1.5
+
+[8000000001000.GEOMETRY_ASSIGNMENT_GROUP_0]
+count=3
+0=6
+1=7
+2=8
+
+;************************************************************************
+; Universal Tracker
+;
+[6000005000000]
+MAX_FIDUCIAL_ANGLE_DEG=60
+DO_LEDS_IN_PLANE_CHECK=y
+
+[6000005000000.FIDUCIAL_NORMALS]
+0=-1.00000000000000000,0.00000000000000000,0.00000000000000000
+1=-1.00000000000000000,0.00000000000000000,0.00000000000000000
+2=-1.00000000000000000,0.00000000000000000,0.00000000000000000
+3=-1.00000000000000000,0.00000000000000000,0.00000000000000000
+4=-1.00000000000000000,0.00000000000000000,0.00000000000000000
+5=-1.00000000000000000,0.00000000000000000,0.00000000000000000
+count=5
+
+
+;************************************************************************
+; KNEE Tibial/Pelvic Tracker
+;
+[6003005000000]
+DO_LEDS_IN_PLANE_CHECK=y
+
+;************************************************************************
+; KNEE Femoral Tracker
+;
+[6003010000000]
+DO_LEDS_IN_PLANE_CHECK=y
+
+;************************************************************************
+; Point Calibration Device
+;
+[6000010000000]
+DO_LEDS_IN_PLANE_CHECK=y

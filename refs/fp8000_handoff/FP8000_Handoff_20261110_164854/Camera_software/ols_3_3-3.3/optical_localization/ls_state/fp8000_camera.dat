@@ -1,0 +1,140 @@
+
+[fp8000_camera]
+    camera_frequency_hz=500
+    camera_serial_number=D20
+    camera_version=2.47-0
+
+[fp8000_camera.calibration_list]
+    num_calibrations=3
+    num_left2lsi=16
+
+[fp8000_camera.calibration_list.calibrations]
+    count=3
+
+[fp8000_camera.calibration_list.calibrations.0]
+    num_extrinsic_params=6
+    num_intrinsic_params=16
+
+[fp8000_camera.calibration_list.calibrations.0.extrinsic_parameters]
+    0=0
+    1=0
+    2=0
+    3=0
+    4=0
+    5=0
+    count=6
+
+[fp8000_camera.calibration_list.calibrations.0.intrinsic_parameters]
+    0=0.7338665741962448
+    1=-0.01372917981149924
+    10=-0.002319440587402244
+    11=0.0002787409220542974
+    12=1602.318572891616
+    13=1602.380384190567
+    14=1279.278140736135
+    15=1024.315241718718
+    2=0.001297962408746995
+    3=-0.001225227058624586
+    4=0.04386646873842312
+    5=0.953146923460804
+    6=0
+    7=0
+    8=0.001764251291169297
+    9=-0.0001204209434481741
+    count=16
+
+[fp8000_camera.calibration_list.calibrations.1]
+    num_extrinsic_params=6
+    num_intrinsic_params=16
+
+[fp8000_camera.calibration_list.calibrations.1.extrinsic_parameters]
+    0=-0.00586526121386572
+    1=0.3130507742846702
+    2=0.00537572577758128
+    3=-417.6713299031617
+    4=-0.4855360555361497
+    5=64.57678893214457
+    count=6
+
+[fp8000_camera.calibration_list.calibrations.1.intrinsic_parameters]
+    0=2.895692094424066
+    1=-0.4538057424806983
+    10=-0.0002588270099060821
+    11=0.0006518609777600858
+    12=1599.746433061473
+    13=1599.779490217358
+    14=1301.538384962653
+    15=1028.535763722196
+    2=5.873617190749533e-05
+    3=0.003112625322966566
+    4=0.3145206970195322
+    5=3.118942129622123
+    6=0
+    7=0
+    8=-0.005068955311220896
+    9=0.001684320733491823
+    count=16
+
+[fp8000_camera.calibration_list.calibrations.2]
+    num_extrinsic_params=6
+    num_intrinsic_params=16
+
+[fp8000_camera.calibration_list.calibrations.2.extrinsic_parameters]
+    0=0.00185043774533182
+    1=-3.132931737773041
+    2=-0.00491818124258497
+    3=0.4863827815464095
+    4=-28.61290679214367
+    5=-2.912037185291474
+    count=6
+
+[fp8000_camera.calibration_list.calibrations.2.intrinsic_parameters]
+    0=-0.02857969419002021
+    1=0.12011427868153
+    10=0.00139261458393064
+    11=0.00082842324888083
+    12=3298.127285683333
+    13=3301.346708868614
+    14=2008.243075906997
+    15=985.1603397599483
+    2=5.092840638355e-05
+    3=-0.00023905544119565
+    4=-0.1317429981857952
+    5=0.4000656378423184
+    6=0
+    7=0
+    8=0.00319516549129543
+    9=0.00099539342725425
+    count=16
+
+[fp8000_camera.calibration_list.left2lsi]
+    0=-0.9877713031905756
+    1=0.002447846673093265
+    10=-0.9877706167370383
+    11=0
+    12=211.3159264483233
+    13=0.276572761489539
+    14=0.6610946039396646
+    15=1
+    2=0.1558905405720855
+    3=0
+    4=0.00290594077877228
+    5=0.9999921036873822
+    6=0.002710732571463711
+    7=0
+    8=-0.1558826741539364
+    9=0.003130592523589128
+    count=16
+
+[fp8000_camera.working_volume]
+    pyramid_base_offset_x=0
+    pyramid_base_offset_y=0
+    pyramid_base_x_length=1960
+    pyramid_base_y_length=1560
+    pyramid_base_z_pos=-2200
+    pyramid_middle_x_length=1500
+    pyramid_middle_y_length=1030
+    pyramid_middle_z_pos=-1300
+    pyramid_top_x_length=580
+    pyramid_top_y_length=500
+    pyramid_top_z_pos=-700

@@ -31,6 +31,7 @@ setup(
             'mako_drift_node = mako_hardware_bridge.mako_drift_node:main',
             'femur_tf_publisher = mako_hardware_bridge.femur_tf_publisher:main',
             'femur_interactive_node = mako_hardware_bridge.femur_interactive_node:main',
+            'surgeon_hud_viz = mako_hardware_bridge.surgeon_hud_viz_node:main',
         ],
     },
 )

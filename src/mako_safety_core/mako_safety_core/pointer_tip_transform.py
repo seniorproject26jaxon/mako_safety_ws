@@ -9,7 +9,10 @@ from tf2_ros import Buffer, TransformException, TransformListener
 
 
 class PointerTipTransformer:
-    """Transforms pointer tip coordinates (e.g., ID 8110000) into the femur frame."""
+    """
+    Transforms MakoBluntProbe (ID 8110800, model 110800) tip coordinates
+    into the MakoFemurTracker / registered femur frame (ID 8112210, model 112210).
+    """
 
     def __init__(
         self,

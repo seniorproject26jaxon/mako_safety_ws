@@ -1,0 +1,87 @@
+;**********************************************************************
+;  Config file localization.def for the OLS
+;
+;  This config file contains the settings specific for the FP8000 camera.
+;**********************************************************************
+;
+;
+;
+
+[FLASHPOINT_8000]
+
+;**********************************************************************
+; The flashpoint 8000 camera is available via UDP connection.
+; There are a number of IP addresses that are supported by the FP8000 camera.
+; All of them can be defined here. The OLS will try to connect to them in the
+; order defined here and use the first existing connection.
+; Up to 10 IP addresses can be defined. The name for them is FP8000_IP_ADDRESS_n,
+; with n running from 0 to 9
+; Define the IP address in the form "nnn.nnn.nnn.nnn"
+;
+FP8000_IP_ADDRESS_0=192.168.1.10
+FP8000_IP_ADDRESS_2=192.168.1.11
+FP8000_IP_ADDRESS_1=192.168.4.100
+
+
+
+;**********************************************************************
+; The port number for the above IP addresses. Always the same port number
+; is used for all IP addresses.
+;
+; Range:    0 .. 65535
+; default:  8001
+FP8000_PORT_NUMBER=8001
+
+
+;**********************************************************************
+; Sets the default processor affinity of the localization process, for 
+; the FP8000 camera system.
+; When set to a specific processor, the optical localization and all
+; it's threads will run on this processor only.
+; NOTE: Under windows this setting is ignored for all threads with
+;       exception of the synchronous heartbeat thread.
+;
+; It does not interfere with the setting for exclusive tool calculation 
+; core reservation. To ensure this do not use one of the cores used for
+; the exclusive cores.
+; Caveat: If your SMP platform is capable to balance well you should 
+; not use this.
+; -1 means no processor affinity.
+;
+; Range:    -1, 0-n (for n+1 cores available in the system)
+; default:  -1
+DEFAULT_PROCESSOR_AFFINITY=-1
+
+
+;**********************************************************************
+; Define the cores which can (exclusively) be used by threads of the 
+; localization, for the FP8000 camera system.
+; Up to 2 dedicated cores are possible. When only one is defined, it is 
+; used for the pose calculation thread. When two are available, the second
+; one is used for the communication threads to camera and RTDF.
+; When no cores are set, no thread affinity will be set.
+; Range:    -1, 0-n (for n+1 cores available in the system)
+; factory settings:
+; EXCLUSIVE_CORE0=-1
+; EXCLUSIVE_CORE1=-1
+;
+EXCLUSIVE_CORE0=-1
+EXCLUSIVE_CORE1=-1
+
+;**********************************************************************
+; Set the extended range illumination mode
+; In this mode the illumination time at maximum distance is set higher
+; This makes the overall illumination times slightly longer
+; It provides a slightly better accuracy in the far field of the 
+; volume for the localization
+;
+EXTENDED_RANGE_ILLUMINATION_MODE=0
+
+;**********************************************************************
+; Allow contour pipeline results to be used for fiducial assignment
+; In this case if a fiducial has only 2D "contour" coordinates (and not "centroid" ones)
+; it can still be used for centroid correspondance finding and thus triangulation and subsequent potential fiducial assignment
+; Please note that in all cases centroid correspondances are valid only if they have the same blob processing type 
+; (L centroid//R centroid or L contour//R contour)
+;
+ALLOW_CONTOUR_FOR_FIDUCIAL_ASSIGNMENT=0
