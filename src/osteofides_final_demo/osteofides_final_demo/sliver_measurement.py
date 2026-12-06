@@ -46,6 +46,14 @@ class SliverMeasurement(Node):
     def __init__(self):
         super().__init__("demo_sliver_measurement")
         self.samples = {}
+        self.tip_input = self.declare_parameter("tip_input", "paired").value
+        if self.tip_input not in ("legacy_tf", "paired"):
+            raise ValueError("tip_input must be legacy_tf or paired")
+        self.paired_report = None
+        if self.tip_input == "paired":
+            self.create_subscription(
+                String, "/fp8000/demo/paired_probe_tip", self.on_paired_tip, 10,
+            )
         self.sliver = None
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
@@ -81,7 +89,47 @@ class SliverMeasurement(Node):
             msg if msg.type == Marker.CUBE and msg.action == Marker.ADD else None
         )
 
-    def measure(self):
+    def on_paired_tip(self, msg):
+        try:
+            report = json.loads(msg.data)
+        except json.JSONDecodeError:
+            report = None
+        self.paired_report = (report, time.monotonic())
+
+    def paired_point(self):
+        if self.paired_report is None:
+            raise ValueError("waiting for paired FP8000 tip")
+        report, received = self.paired_report
+        if time.monotonic() - received > 0.25:
+            raise ValueError("paired FP8000 stream stale")
+        if not isinstance(report, dict):
+            raise ValueError("malformed paired FP8000 report")
+        if report.get("valid") is not True:
+            raise ValueError(report.get("reason", "FP8000 pair invalid"))
+        if (report.get("source") != "FP8000_SAME_GLC_KEY_BENCH"
+                or report.get("frame_id") != "fp8000_femur_tracker_frame"):
+            raise ValueError("unexpected paired tip source or frame")
+
+        stamp_ns = report.get("ros_publish_stamp_ns")
+        if not isinstance(stamp_ns, int) or stamp_ns <= 0:
+            raise ValueError("invalid paired ROS publish stamp")
+        try:
+            point = np.asarray(report.get("position_m"), dtype=float)
+        except (TypeError, ValueError):
+            raise ValueError("malformed paired position") from None
+        if point.shape != (3,) or not np.all(np.isfinite(point)):
+            raise ValueError("invalid paired position")
+
+        validity = evaluate_measurement_validity(
+            float(point[0]), float(point[1]), float(point[2]),
+            stamp_ns * 1e-9, self.get_clock().now().nanoseconds * 1e-9,
+            ValidityConfig(), 1.0,
+        )
+        if not validity.is_valid:
+            raise ValueError(f"paired tip rejected: {getattr(validity, 'reason', 'invalid')}")
+        return stamp_ns, point
+
+    def legacy_point(self):
         if self.sliver is None:
             raise ValueError("waiting for sliver marker")
         for name in ("probe", "femur", "tip"):
@@ -115,6 +163,22 @@ class SliverMeasurement(Node):
         tf = self.tf.lookup_transform(sliver.header.frame_id, tip.header.frame_id, stamp)
         point = rotation(tf.transform.rotation).apply(xyz(tip.pose.position))
         point += xyz(tf.transform.translation)
+        return stamp.nanoseconds, point
+
+    def measure(self):
+        sliver = self.sliver
+        if sliver is None:
+            raise ValueError("waiting for sliver marker")
+        if sliver.header.frame_id != "fp8000_femur_tracker_frame":
+            raise ValueError("unexpected sliver frame")
+
+        if self.tip_input == "paired":
+            stamp_ns, point = self.paired_point()
+        else:
+            stamp_ns, point = self.legacy_point()
+        if self.last_stamp_ns is not None and stamp_ns < self.last_stamp_ns:
+            raise ValueError("tip timestamp moved backwards")
+
         local_mm = 1000.0 * rotation(sliver.pose.orientation).inv().apply(
             point - xyz(sliver.pose.position)
         )
@@ -150,7 +214,7 @@ class SliverMeasurement(Node):
             self.template, valid=True, state=state,
             deviation_mm=axial_distance, reason=reason,
         )
-        return stamp.nanoseconds, evidence, clear_limit, box_clearance, nominal_clearance
+        return stamp_ns, evidence, clear_limit, box_clearance, nominal_clearance
 
     def step(self, evidence, valid, clear_limit):
         self.decision = step_deterministic_safety(
@@ -187,6 +251,7 @@ class SliverMeasurement(Node):
 
         report.update(
             mode="FP8000_REFERENCE_ONLY_BENCH",
+            tip_input=self.tip_input,
             independent_agreement="NOT_EVALUATED",
             state=self.decision.state,
             halt_latched=self.decision.halt_latched,

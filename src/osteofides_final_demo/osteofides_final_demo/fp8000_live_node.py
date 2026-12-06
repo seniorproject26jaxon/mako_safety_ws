@@ -8,7 +8,13 @@ Not a validated real-time surgical interface.
 import os
 import time
 
+import json
+import math
+from decimal import Decimal, InvalidOperation
+
 import rclpy
+from scipy.spatial.transform import Rotation
+from std_msgs.msg import String
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from rclpy.node import Node
 from std_msgs.msg import Bool
@@ -44,6 +50,13 @@ class FP8000LiveNode(Node):
             raise ValueError('Set the log_path ROS parameter.')
 
         self.tf = TransformBroadcaster(self)
+        self.pair_pub = self.create_publisher(String, "/fp8000/demo/paired_probe_tip", 10)
+        self.pair_column = None
+        self.pair_rows = {}
+        self.pair_ready = None
+        self.last_pair_key = None
+        self.last_pair_received = None
+        self.create_timer(0.1, self.check_pair_timeout)
         self.declare_parameter("probe_shaft_mode", "following")
         self._shaft_femur_q = None
         self._fixed_shaft_axis_femur = None
@@ -103,6 +116,14 @@ class FP8000LiveNode(Node):
                 self.stream.close()
 
             self.stream = open(self.path, 'rb', buffering=0)
+            header = self.stream.readline(4096).decode(
+                "utf-8-sig", errors="replace"
+            ).lstrip("# ").split()
+            self.pair_column = header.index("timestamp") if "timestamp" in header else None
+            self.pair_rows.clear()
+            self.pair_ready = None
+            self.last_pair_key = None
+            self.last_pair_received = None
 
             # Start at the newest records, not old recordings.
             self.stream.seek(0, os.SEEK_END)
@@ -122,6 +143,78 @@ class FP8000LiveNode(Node):
                 )
                 self.last_warning = time.monotonic()
             return False
+
+    def remember_pair_row(self, fields, tool_id, quality, pose):
+        column = self.pair_column
+        if column is None or column >= len(fields):
+            return
+        try:
+            key = Decimal(fields[column].decode("ascii"))
+        except (InvalidOperation, UnicodeDecodeError):
+            return
+        if not key.is_finite() or (
+            self.last_pair_key is not None and key <= self.last_pair_key
+        ):
+            return
+        if self.pair_ready is not None and key <= self.pair_ready[0]:
+            return
+
+        rows = self.pair_rows.setdefault(key, {})
+        rows[tool_id] = (pose, quality) if tool_id not in rows else (None, quality)
+        if PROBE_ID in rows and FEMUR_ID in rows:
+            self.pair_ready = (key, self.pair_rows.pop(key))
+
+        while len(self.pair_rows) > 128:
+            self.pair_rows.pop(next(iter(self.pair_rows)))
+
+    def publish_pair_report(self, **fields):
+        report = {
+            "valid": False,
+            "source": "FP8000_SAME_GLC_KEY_BENCH",
+            "frame_id": "fp8000_femur_tracker_frame",
+            "ros_publish_stamp_ns": self.get_clock().now().nanoseconds,
+        }
+        report.update(fields)
+        self.pair_pub.publish(String(data=json.dumps(report, allow_nan=False)))
+
+    def check_pair_timeout(self):
+        if self.last_pair_received is None or time.monotonic() - self.last_pair_received > 0.25:
+            self.publish_pair_report(reason="no fresh complete pair")
+
+    def publish_newest_pair(self):
+        if self.pair_ready is None:
+            return
+        key, rows = self.pair_ready
+        self.pair_ready = None
+        self.last_pair_key = key
+        self.last_pair_received = time.monotonic()
+        for pending_key in list(self.pair_rows):
+            if pending_key <= key:
+                del self.pair_rows[pending_key]
+
+        probe, probe_q = rows[PROBE_ID]
+        femur, femur_q = rows[FEMUR_ID]
+        fields = {
+            "glc_timestamp": str(key),
+            "probe_quality": probe_q if math.isfinite(probe_q) else None,
+            "femur_quality": femur_q if math.isfinite(femur_q) else None,
+        }
+        if probe is None or femur is None:
+            self.publish_pair_report(reason="pair failed quality or pose validation", **fields)
+            return
+
+        try:
+            delta_mm = [tip - origin for tip, origin in
+                        zip(probe["tip_mm"], femur["translation_mm"])]
+            rotation = Rotation.from_quat(fp8000_quaternion(femur))
+            point_m = [float(v / 1000.0) for v in rotation.inv().apply(delta_mm)]
+            if not all(math.isfinite(v) for v in point_m):
+                raise ValueError("nonfinite paired point")
+        except (ValueError, KeyError, TypeError) as exc:
+            self.publish_pair_report(reason=f"paired geometry failed: {exc}", **fields)
+            return
+
+        self.publish_pair_report(valid=True, position_m=point_m, **fields)
 
     def poll(self):
         if not self.open_stream():
@@ -157,8 +250,9 @@ class FP8000LiveNode(Node):
                     if tool_id not in (PROBE_ID, FEMUR_ID):
                         continue
 
-                    if quality < self.threshold:
+                    if not math.isfinite(quality) or quality < self.threshold:
                         newest[tool_id] = None
+                        self.remember_pair_row(fields, tool_id, quality, None)
                         continue
 
                     pose = parse_pose_line(
@@ -169,6 +263,9 @@ class FP8000LiveNode(Node):
                         newest[tool_id] = pose
                     else:
                         newest[tool_id] = None
+                    self.remember_pair_row(fields, tool_id, quality, newest[tool_id])
+
+            self.publish_newest_pair()
 
             for tool_id, pose in newest.items():
                 if pose is not None:
